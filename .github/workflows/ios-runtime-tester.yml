@@ -35,7 +35,7 @@ jobs:
             adb shell getprop ro.product.cpu.abilist > out/abilist.txt
             adb install -r app.apk > out/install.txt 2>&1; echo "install_exit=$?" >> out/install.txt
             cat out/install.txt
-            adb push fixture.ipa /sdcard/Download/guest-uikit-app.ipa >> out/install.txt 2>&1
+            adb shell mkdir -p /sdcard/Download; adb push fixture.ipa /sdcard/Download/guest-uikit-app.ipa >> out/install.txt 2>&1 || echo push_failed >> out/install.txt
             adb logcat -c
             adb shell am start -n dev.spyboy.iosruntime/.MainActivity > out/launch.txt 2>&1
             sleep 8
