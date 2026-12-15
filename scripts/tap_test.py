@@ -28,7 +28,11 @@ def nodes(xml):
                         tuple(int(b.group(i)) for i in range(1, 5))))
     return out
 def tap_match(xml, words, label):
-    for text, desc, rid, (x1, y1, x2, y2) in nodes(xml):
+    ns = nodes(xml)
+    # exact text/desc match first (dock Install, not empty-state sentence)
+    ns.sort(key=lambda n: 0 if (n[0].lower() in [w.lower() for w in words]
+                                or n[1].lower() in [w.lower() for w in words]) else 1)
+    for text, desc, rid, (x1, y1, x2, y2) in ns:
         hay = (text + " " + desc).lower()
         if any(w.lower() == hay.strip() or w.lower() in hay for w in words):
             x, y = (x1 + x2) // 2, (y1 + y2) // 2
@@ -75,7 +79,7 @@ known = {"install", "settings", "no apps yet", "home", "apps", "library"}
 cands = [(t, d, b) for t, d, r, b in nodes(xml)
          if (t or d) and (t or d).lower() not in known
          and "tap install" not in (t or d).lower()
-         and "gpu" not in (t or d).lower() and b[3] < 1900 and b[1] > 150]
+         and "gpu" not in (t or d).lower() and b[3] < 1900 and b[1] > 300]
 say("launch candidates:", cands[:10])
 if cands:
     t, d, (x1, y1, x2, y2) = cands[0]
@@ -91,7 +95,8 @@ if cands:
 else:
     say("NO APP TILE TO LAUNCH")
 
-# settings / about guest-ready check
+# settings / about guest-ready check (relaunch if back exited)
+sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity"); time.sleep(6)
 xml = dump("out/07-ui.xml")
 if tap_match(xml, ["Settings"], "settings"):
     time.sleep(3); shot("out/07-settings.png"); xml = dump("out/07-ui.xml")
