@@ -69,6 +69,28 @@ if tap_match(xml, ["Install"], "dock-install"):
 else:
     say("IMPORT NOT STARTED: Install not found")
 
+# launch imported app: tap its tile (first unknown label above dock)
+xml = dump("out/06-ui.xml")
+known = {"install", "settings", "no apps yet", "home", "apps", "library"}
+cands = [(t, d, b) for t, d, r, b in nodes(xml)
+         if (t or d) and (t or d).lower() not in known
+         and "tap install" not in (t or d).lower()
+         and "gpu" not in (t or d).lower() and b[3] < 1900 and b[1] > 150]
+say("launch candidates:", cands[:10])
+if cands:
+    t, d, (x1, y1, x2, y2) = cands[0]
+    say("tap app tile", repr(t), repr(d), (x1 + x2) // 2, (y1 + y2) // 2)
+    sh(f"adb shell input tap {(x1+x2)//2} {(y1+y2)//2}")
+    time.sleep(10); shot("out/09-app-launch.png"); xml = dump("out/09-ui.xml")
+    say("app-launch texts:", texts(xml)[:60])
+    sh("adb shell input tap 540 1200"); time.sleep(3)
+    shot("out/10-app-tap.png"); xml = dump("out/10-ui.xml")
+    say("app-tap texts:", texts(xml)[:60])
+    sh("adb shell input keyevent 4"); time.sleep(3)
+    shot("out/11-back-home.png")
+else:
+    say("NO APP TILE TO LAUNCH")
+
 # settings / about guest-ready check
 xml = dump("out/07-ui.xml")
 if tap_match(xml, ["Settings"], "settings"):
