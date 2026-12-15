@@ -6,6 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -17,6 +18,7 @@ jobs:
           curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.148.0/ios-runtime-v0.148.0-debug.apk
           curl -sL -o fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           ls -l app.apk fixture.ipa | tee out/download.txt
+          stat -c %s app.apk | tee out/apk-size.txt
       - name: Run emulator test
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -43,43 +45,12 @@ jobs:
             adb exec-out screencap -p > out/02-after-wait.png
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/02-ui.xml
             adb shell pidof dev.spyboy.iosruntime > out/pid.txt 2>&1; echo "pid_exit=$?" >> out/pid.txt
-            python3 - <<'PY'
-            import re, subprocess, time
-            def dump(name):
-                subprocess.run("adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1", shell=True)
-                x = subprocess.check_output("adb exec-out cat /sdcard/ui.xml", shell=True).decode("utf-8","ignore")
-                open(name,"w").write(x)
-                return x
-            def tap_text(xml, words):
-                for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-                    t=m.group(1)
-                    if any(w.lower() in t.lower() for w in words):
-                        x=(int(m.group(2))+int(m.group(4)))//2; y=(int(m.group(3))+int(m.group(5)))//2
-                        print("tap", t, x, y)
-                        subprocess.run(f"adb shell input tap {x} {y}", shell=True)
-                        return t
-                return None
-            def shot(name):
-                data = subprocess.check_output("adb exec-out screencap -p", shell=True)
-                open(name,"wb").write(data)
-            xml = open("out/02-ui.xml").read()
-            hit = tap_text(xml, ["import", "add ipa", "open ipa", "choose", "add app", "+"])
-            open("out/import-tap.txt","w").write(str(hit))
-            if hit:
-                time.sleep(4); shot("out/03-picker.png")
-                xml = dump("out/03-ui.xml")
-                hit2 = tap_text(xml, ["guest-uikit", "Download", "Downloads"])
-                time.sleep(3); shot("out/04-picker2.png")
-                xml = dump("out/04-ui.xml")
-                hit3 = tap_text(xml, ["guest-uikit"])
-                open("out/import-tap.txt","a").write(f"\n{hit2}\n{hit3}")
-                time.sleep(10); shot("out/05-after-import.png")
-                dump("out/05-ui.xml")
-            PY
+            python3 scripts/tap_test.py > out/tap-stdout.txt 2>&1; echo "tap_exit=$?" >> out/tap-stdout.txt; cat out/tap-stdout.txt
             adb shell pidof dev.spyboy.iosruntime >> out/pid.txt 2>&1; echo "pid2_exit=$?" >> out/pid.txt
             adb logcat -d > out/logcat.txt 2>&1
             grep -iE 'FATAL EXCEPTION|AndroidRuntime|signal [0-9]+ \(SIG|Fatal signal|tombstone|ANR in|dev.spyboy.iosruntime.*(crash|died)' out/logcat.txt > out/crashes.txt 2>&1; echo "crash_grep_exit=$?" >> out/crashes.txt
-            grep -oE 'text="[^"]+"' out/02-ui.xml | sort -u > out/02-texts.txt
+            adb shell 'ls -la /data/tombstones/ 2>&1; ls /sdcard/Android/data/dev.spyboy.iosruntime/files/ 2>&1' > out/tombstones.txt 2>&1; cat out/tombstones.txt
+            grep -iE 'guest|installing|ready' out/*-ui.xml > out/guest-texts.txt 2>&1; cat out/guest-texts.txt
             ls -l out/
       - name: Upload evidence
         if: always()
