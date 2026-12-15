@@ -48,6 +48,10 @@ def texts(xml):
 # home already captured by workflow as 01/02; re-dump fresh
 xml = dump("out/02-ui.xml")
 say("home texts:", texts(xml))
+# immersive overlay can cover home at launch; dismiss before anything
+if tap_match(xml, ["Got it"], "got-it-home"):
+    time.sleep(3); xml = dump("out/02-ui.xml")
+    say("home texts after got-it:", texts(xml))
 shot("out/02-home.png")
 
 # import flow: dock Install
