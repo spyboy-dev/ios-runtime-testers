@@ -15,7 +15,7 @@ jobs:
       - name: Download APK and fixture
         run: |
           mkdir -p out
-          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.153.0/ios-runtime-v0.153.0-debug.apk
+          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.154.0/ios-runtime-v0.154.0-debug.apk
           curl -sL -o fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           ls -l app.apk fixture.ipa | tee out/download.txt
           stat -c %s app.apk | tee out/apk-size.txt
@@ -56,5 +56,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-runtime-v153-evidence
+          name: ios-runtime-v154-evidence
           path: out/
