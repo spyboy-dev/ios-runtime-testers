@@ -114,12 +114,12 @@ if cands:
     say("app-launch texts:", texts(xml)[:60])
     # dismiss immersive "Got it" overlay (node match, else v149 coords)
     if not tap_match(xml, ["Got it"], "got-it"):
-        say("got-it fallback tap 860 660"); sh("adb shell input tap 860 660")
+        say("no immersive overlay, skip fallback tap")
     time.sleep(3); shot("out/09b-before-tap.png"); xml = dump("out/09b-ui.xml")
     say("before-tap texts:", texts(xml)[:60])
     # tap Increment button bounds (node if exposed, else v149 bounds center)
     if not tap_match(xml, ["Increment"], "increment"):
-        say("increment fallback tap 540 855"); sh("adb shell input tap 540 855")
+        say("increment fallback tap 540 764"); sh("adb shell input tap 540 764")
     time.sleep(3)
     shot("out/10-app-tap.png"); xml = dump("out/10-ui.xml")
     say("app-tap texts:", texts(xml)[:60])
