@@ -41,6 +41,18 @@ def tap_match(xml, words, label):
             return True
     say("no match", label, words)
     return False
+def require_foreground(where):
+    # Abort instead of tapping whatever replaced us (launcher,
+    # crash dialog): focus must name our package.
+    out = sh("adb shell dumpsys window windows").stdout
+    focus = [l.strip() for l in out.splitlines()
+             if "mCurrentFocus" in l or "mFocusedApp" in l]
+    say("foreground at", where, focus)
+    if not any("dev.spyboy.iosruntime" in l for l in focus):
+        say("ABORT: package not foreground at", where)
+        log.close()
+        raise SystemExit(2)
+
 def texts(xml):
     return sorted(set(t for t, d, r, b in nodes(xml) if t) |
                   set(d for t, d, r, b in nodes(xml) if d))
@@ -72,6 +84,7 @@ if tap_match(xml, ["Got it"], "got-it-home"):
     say("home texts after got-it:", texts(xml))
 xml = recover_anr(xml, "after-got-it")
 shot("out/02-home.png")
+require_foreground("home")
 
 # import flow: dock Install
 if tap_match(xml, ["Install"], "dock-install"):
