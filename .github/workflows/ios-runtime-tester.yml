@@ -15,9 +15,10 @@ jobs:
       - name: Download APK and fixture
         run: |
           mkdir -p out
-          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.154.0/ios-runtime-v0.154.0-debug.apk
+          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.155.0/ios-runtime-v0.155.0-debug.apk
           curl -sL -o fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
-          ls -l app.apk fixture.ipa | tee out/download.txt
+          curl -sL -o swiftui-fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/SwiftUIFixture.ipa
+          ls -l app.apk fixture.ipa swiftui-fixture.ipa | tee out/download.txt
           stat -c %s app.apk | tee out/apk-size.txt
       - name: Run emulator test
         uses: reactivecircus/android-emulator-runner@v2
@@ -36,6 +37,7 @@ jobs:
             adb install -r app.apk > out/install.txt 2>&1; echo "install_exit=$?" >> out/install.txt
             cat out/install.txt
             adb shell mkdir -p /sdcard/Download; adb push fixture.ipa /sdcard/Download/guest-uikit-app.ipa >> out/install.txt 2>&1 || echo push_failed >> out/install.txt
+            adb push swiftui-fixture.ipa /sdcard/Download/SwiftUIFixture.ipa >> out/install.txt 2>&1 || echo swiftui_push_failed >> out/install.txt
             adb logcat -c
             adb shell am start -n dev.spyboy.iosruntime/.MainActivity > out/launch.txt 2>&1
             sleep 8
@@ -46,6 +48,7 @@ jobs:
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/02-ui.xml
             adb shell pidof dev.spyboy.iosruntime > out/pid.txt 2>&1; echo "pid_exit=$?" >> out/pid.txt
             python3 scripts/tap_test.py > out/tap-stdout.txt 2>&1; echo "tap_exit=$?" >> out/tap-stdout.txt; cat out/tap-stdout.txt
+            python3 scripts/swiftui_try.py > out/swiftui-stdout.txt 2>&1; echo "swiftui_exit=$?" >> out/swiftui-stdout.txt; cat out/swiftui-stdout.txt; true
             adb shell pidof dev.spyboy.iosruntime >> out/pid.txt 2>&1; echo "pid2_exit=$?" >> out/pid.txt
             adb logcat -d > out/logcat.txt 2>&1
             grep -iE 'FATAL EXCEPTION|AndroidRuntime|signal [0-9]+ \(SIG|Fatal signal|tombstone|ANR in|dev.spyboy.iosruntime.*(crash|died)' out/logcat.txt > out/crashes.txt 2>&1; echo "crash_grep_exit=$?" >> out/crashes.txt
@@ -56,5 +59,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-runtime-v154-evidence
+          name: ios-runtime-v155-evidence
           path: out/
