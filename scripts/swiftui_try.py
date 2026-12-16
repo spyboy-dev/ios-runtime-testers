@@ -44,6 +44,10 @@ try:
     time.sleep(6)
     xml = dump("out/12-swiftui-home-ui.xml")
     print("swiftui home texts:", texts(xml)[:40], flush=True)
+    # tap_test ends with settings sheet open; close it or dock Install is covered
+    if tap_match(xml, ["Done"], "swiftui-done"):
+        time.sleep(3); xml = dump("out/12-swiftui-home-ui.xml")
+        print("swiftui after-done texts:", texts(xml)[:40], flush=True)
     if tap_match(xml, ["Got it"], "swiftui-got-it"):
         time.sleep(3); xml = dump("out/12-swiftui-home-ui.xml")
     if not tap_match(xml, ["Install"], "swiftui-dock-install"):
