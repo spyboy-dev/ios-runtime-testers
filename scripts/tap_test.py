@@ -45,13 +45,32 @@ def texts(xml):
     return sorted(set(t for t, d, r, b in nodes(xml) if t) |
                   set(d for t, d, r, b in nodes(xml) if d))
 
+def recover_anr(xml, where):
+    # Pixel Launcher ANR dialog can sit over the app on emulator; tap Wait,
+    # relaunch our app, re-dump. Returns fresh xml.
+    for i in range(3):
+        if not any("isn't responding" in t for t in texts(xml)):
+            return xml
+        say("ANR dialog at", where, "attempt", i)
+        tap_match(xml, ["Wait"], "anr-wait")
+        time.sleep(5)
+        sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+        time.sleep(6)
+        xml = dump("out/02-ui.xml")
+        say("texts after ANR recovery:", texts(xml)[:40])
+        if tap_match(xml, ["Got it"], "got-it-anr"):
+            time.sleep(3); xml = dump("out/02-ui.xml")
+    return xml
+
 # home already captured by workflow as 01/02; re-dump fresh
 xml = dump("out/02-ui.xml")
 say("home texts:", texts(xml))
+xml = recover_anr(xml, "home")
 # immersive overlay can cover home at launch; dismiss before anything
 if tap_match(xml, ["Got it"], "got-it-home"):
     time.sleep(3); xml = dump("out/02-ui.xml")
     say("home texts after got-it:", texts(xml))
+xml = recover_anr(xml, "after-got-it")
 shot("out/02-home.png")
 
 # import flow: dock Install
@@ -79,11 +98,13 @@ else:
 
 # launch imported app: tap its tile (first unknown label above dock)
 xml = dump("out/06-ui.xml")
-known = {"install", "settings", "no apps yet", "home", "apps", "library"}
+known = {"install", "settings", "no apps yet", "home", "apps", "library",
+         "close app", "wait"}
 cands = [(t, d, b) for t, d, r, b in nodes(xml)
          if (t or d) and (t or d).lower() not in known
          and "tap install" not in (t or d).lower()
-         and "gpu" not in (t or d).lower() and b[3] < 1900 and b[1] > 300]
+         and "gpu" not in (t or d).lower() and "responding" not in (t or d).lower()
+         and b[3] < 1900 and b[1] > 300]
 say("launch candidates:", cands[:10])
 if cands:
     t, d, (x1, y1, x2, y2) = cands[0]
