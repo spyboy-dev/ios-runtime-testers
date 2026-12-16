@@ -43,15 +43,23 @@ def tap_match(xml, words, label):
     return False
 def require_foreground(where):
     # Abort instead of tapping whatever replaced us (launcher,
-    # crash dialog): focus must name our package.
-    out = sh("adb shell dumpsys window windows").stdout
-    focus = [l.strip() for l in out.splitlines()
-             if "mCurrentFocus" in l or "mFocusedApp" in l]
-    say("foreground at", where, focus)
-    if not any("dev.spyboy.iosruntime" in l for l in focus):
-        say("ABORT: package not foreground at", where)
-        log.close()
-        raise SystemExit(2)
+    # crash dialog): focus must name our package. Empty focus dump
+    # (seen v153 run1) relaunches once, then warns instead of aborting;
+    # pid liveness is checked by the workflow.
+    for attempt in range(3):
+        out = sh("adb shell dumpsys window windows").stdout
+        focus = [l.strip() for l in out.splitlines()
+                 if "mCurrentFocus" in l or "mFocusedApp" in l]
+        say("foreground at", where, attempt, focus)
+        if any("dev.spyboy.iosruntime" in l for l in focus):
+            return
+        if focus:
+            say("ABORT: package not foreground at", where)
+            log.close()
+            raise SystemExit(2)
+        sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+        time.sleep(5)
+    say("WARN: foreground empty after relaunch, continuing at", where)
 
 def texts(xml):
     return sorted(set(t for t, d, r, b in nodes(xml) if t) |
