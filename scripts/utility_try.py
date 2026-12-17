@@ -162,6 +162,16 @@ for app, fname, tile, start_texts, expect in APPS:
         say("VERDICT", app, "PASS expect=" + expect)
     else:
         say("VERDICT", app, f"FAIL expect-seen={got} shots-differ={diff}")
+        # Placeholder fallback? Capture the exact failure reason
+        # from Settings status (runtimeStatus carries load_failure).
+        sh("adb shell input keyevent 4"); time.sleep(3)
+        xml = dump(f"out/u-{app}-08-home-ui.xml")
+        if tap_match(xml, ["Settings"], f"{app}-settings-after-fail"):
+            time.sleep(3); xml = dump(f"out/u-{app}-08-settings-ui.xml")
+            say(app, "settings-after-fail texts:", texts(xml)[:80])
+            shot(f"out/u-{app}-08-settings.png")
+            tap_match(xml, ["Done"], f"{app}-settings-done")
+            time.sleep(3)
     sh("adb shell input keyevent 4"); time.sleep(3)
     shot(f"out/u-{app}-07-back.png")
 
