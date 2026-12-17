@@ -91,6 +91,17 @@ def go_home(tag):
                 t in ts for _, _, t, _, _ in APPS)):
             break
         say(tag, "home not settled attempt", attempt, ts[:20])
+        if any("isn't responding" in t for t in ts):
+            # Pixel Launcher ANR: "Wait" never clears it; close + relaunch.
+            if not tap_match(xml, ["Close app"], f"{tag}-anr-close"):
+                tap_match(xml, ["Wait"], f"{tag}-anr-wait")
+            time.sleep(3)
+            sh("adb shell input keyevent 3"); time.sleep(3)
+            sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+            time.sleep(4); xml = dump(f"out/u-{tag}-home-ui.xml")
+            if tap_match(xml, ["Got it"], f"{tag}-got-it-anr"):
+                time.sleep(2); xml = dump(f"out/u-{tag}-home-ui.xml")
+            continue
         time.sleep(5); xml = dump(f"out/u-{tag}-home-ui.xml")
         if tap_match(xml, ["Got it"], f"{tag}-got-it-poll"):
             time.sleep(2); xml = dump(f"out/u-{tag}-home-ui.xml")
