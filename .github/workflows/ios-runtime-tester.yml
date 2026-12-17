@@ -15,7 +15,7 @@ jobs:
       - name: Download APK and fixture
         run: |
           mkdir -p out
-          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime-testers/releases/download/ui3-73e3713/ios-runtime-ui3-debug.apk
+          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime-testers/releases/download/ui3-73e3713/ios-runtime-ui3b-debug.apk
           curl -sL -o fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           curl -sL -o swiftui-fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/SwiftUIFixture.ipa
           ls -l app.apk fixture.ipa swiftui-fixture.ipa | tee out/download.txt
