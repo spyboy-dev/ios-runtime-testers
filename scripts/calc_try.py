@@ -70,7 +70,20 @@ try:
         if "Install" in ts:
             break
         say("calc home not settled attempt", attempt, ts[:20])
+        # Pixel Launcher ANR blocks home: "Wait" never clears it (v165
+        # runs); tap "Close app", HOME, relaunch, then keep polling.
+        if any("isn't responding" in t for t in ts):
+            say("calc ANR dialog attempt", attempt)
+            if not tap_match(xml, ["Close app"], "calc-anr-close"):
+                tap_match(xml, ["Wait"], "calc-anr-wait")
+            time.sleep(3)
+            sh("adb shell input keyevent 3"); time.sleep(3)
+            sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+            time.sleep(4); xml = dump("out/c-calc-home-ui.xml")
+            continue
         time.sleep(5); xml = dump("out/c-calc-home-ui.xml")
+        if any("isn't responding" in t for t in texts(xml)):
+            continue
         if tap_match(xml, ["Got it"], "calc-got-it-poll"):
             time.sleep(2); xml = dump("out/c-calc-home-ui.xml")
         if tap_match(xml, ["Done"], "calc-done-poll"):

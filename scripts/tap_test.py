@@ -65,21 +65,57 @@ def texts(xml):
     return sorted(set(t for t, d, r, b in nodes(xml) if t) |
                   set(d for t, d, r, b in nodes(xml) if d))
 
+def foreground_lines():
+    out = sh("adb shell dumpsys window windows").stdout
+    return [l.strip() for l in out.splitlines()
+            if "mCurrentFocus" in l or "mFocusedApp" in l]
+
+def settle_home(where, tries=6):
+    # After closing the ANR dialog the launcher restarts; HOME, relaunch
+    # our app, then poll dumps until Install/Settings visible, our package
+    # is foreground with stable texts, or tries run out. Re-closes any
+    # ANR dialog that reappears during the poll.
+    sh("adb shell input keyevent 3")
+    time.sleep(3)
+    sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+    xml = dump("out/02-ui.xml")
+    for i in range(tries):
+        time.sleep(4)
+        xml = dump("out/02-ui.xml")
+        ts = texts(xml)
+        say("settle", where, i, "texts:", ts[:20], "focus:", foreground_lines())
+        if any("isn't responding" in t for t in ts):
+            say("ANR dialog during settle", where, i)
+            if not tap_match(xml, ["Close app"], "anr-close-settle"):
+                tap_match(xml, ["Wait"], "anr-wait-settle")
+            time.sleep(3)
+            sh("adb shell input keyevent 3"); time.sleep(2)
+            sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+            continue
+        if tap_match(xml, ["Got it"], "got-it-settle"):
+            time.sleep(2); xml = dump("out/02-ui.xml"); ts = texts(xml)
+        if "Install" in ts or "Settings" in ts:
+            return xml
+        if ts and any("dev.spyboy.iosruntime" in l for l in foreground_lines()):
+            return xml
+    return xml
+
 def recover_anr(xml, where):
-    # Pixel Launcher ANR dialog can sit over the app on emulator; tap Wait,
-    # relaunch our app, re-dump. Returns fresh xml.
+    # Pixel Launcher ANR dialog can sit over the app on emulator. "Wait"
+    # never clears it (v165 runs 50089599066/50091358382 blocked there);
+    # tap "Close app" so the launcher restarts, then settle home.
     for i in range(3):
         if not any("isn't responding" in t for t in texts(xml)):
             return xml
         say("ANR dialog at", where, "attempt", i)
-        tap_match(xml, ["Wait"], "anr-wait")
-        time.sleep(5)
-        sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
-        time.sleep(6)
-        xml = dump("out/02-ui.xml")
+        if not tap_match(xml, ["Close app"], "anr-close"):
+            tap_match(xml, ["Wait"], "anr-wait")
+        time.sleep(3)
+        xml = settle_home(where)
         say("texts after ANR recovery:", texts(xml)[:40])
-        if tap_match(xml, ["Got it"], "got-it-anr"):
-            time.sleep(3); xml = dump("out/02-ui.xml")
+        if any("isn't responding" in t for t in texts(xml)):
+            continue
+        return xml
     return xml
 
 # home already captured by workflow as 01/02; re-dump fresh

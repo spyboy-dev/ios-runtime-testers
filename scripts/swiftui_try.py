@@ -39,17 +39,56 @@ def tap_match(xml, words, label):
     print("no match", label, words, flush=True)
     return False
 
+def foreground_lines():
+    out = sh("adb shell dumpsys window windows").stdout
+    return [l.strip() for l in out.splitlines()
+            if "mCurrentFocus" in l or "mFocusedApp" in l]
+
+def recover_anr(xml, name="out/12-swiftui-home-ui.xml"):
+    # Pixel Launcher ANR: "Wait" never clears it (v165 runs blocked there);
+    # tap "Close app", HOME, relaunch, poll until home settles.
+    for i in range(3):
+        if not any("isn't responding" in t for t in texts(xml)):
+            return xml
+        print("ANR dialog swiftui attempt", i, flush=True)
+        if not tap_match(xml, ["Close app"], "swiftui-anr-close"):
+            tap_match(xml, ["Wait"], "swiftui-anr-wait")
+        time.sleep(3)
+        sh("adb shell input keyevent 3"); time.sleep(3)
+        sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+        for j in range(6):
+            time.sleep(4); xml = dump(name)
+            ts = texts(xml)
+            print("swiftui settle", j, ts[:20], foreground_lines(), flush=True)
+            if any("isn't responding" in t for t in ts):
+                if not tap_match(xml, ["Close app"], "swiftui-anr-close-settle"):
+                    tap_match(xml, ["Wait"], "swiftui-anr-wait-settle")
+                time.sleep(3)
+                sh("adb shell input keyevent 3"); time.sleep(2)
+                sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
+                continue
+            if tap_match(xml, ["Got it"], "swiftui-got-it-settle"):
+                time.sleep(2); xml = dump(name); ts = texts(xml)
+            if "Install" in ts or "Settings" in ts or "Done" in ts:
+                return xml
+            if ts and any("dev.spyboy.iosruntime" in l for l in foreground_lines()):
+                return xml
+    return xml
+
 try:
     sh("adb shell am start -n dev.spyboy.iosruntime/.MainActivity")
     time.sleep(6)
     xml = dump("out/12-swiftui-home-ui.xml")
     print("swiftui home texts:", texts(xml)[:40], flush=True)
+    xml = recover_anr(xml)
     # tap_test ends with settings sheet open; close it or dock Install is covered
     if tap_match(xml, ["Done"], "swiftui-done"):
         time.sleep(3); xml = dump("out/12-swiftui-home-ui.xml")
         print("swiftui after-done texts:", texts(xml)[:40], flush=True)
+    xml = recover_anr(xml)
     if tap_match(xml, ["Got it"], "swiftui-got-it"):
         time.sleep(3); xml = dump("out/12-swiftui-home-ui.xml")
+    xml = recover_anr(xml)
     if not tap_match(xml, ["Install"], "swiftui-dock-install"):
         print("SWIFTUI IMPORT NOT STARTED: Install not found", flush=True)
         raise SystemExit(0)
