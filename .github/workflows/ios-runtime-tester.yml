@@ -52,12 +52,12 @@ jobs:
             adb shell pidof dev.spyboy.iosruntime > out/pid.txt 2>&1; echo "pid_exit=$?" >> out/pid.txt
             python3 scripts/tap_test.py > out/tap-stdout.txt 2>&1; echo "tap_exit=$?" >> out/tap-stdout.txt; cat out/tap-stdout.txt
             python3 scripts/swiftui_try.py > out/swiftui-stdout.txt 2>&1; echo "swiftui_exit=$?" >> out/swiftui-stdout.txt; cat out/swiftui-stdout.txt; true
-            python3 scripts/calc_try.py > out/calc-stdout.txt 2>&1; echo "calc_exit=$?" >> out/calc-stdout.txt; cat out/calc-stdout.txt; true
             adb shell run-as dev.spyboy.iosruntime ls -la files/ files/Crashes/ > out/app-files.txt 2>&1; cat out/app-files.txt
-            adb shell run-as dev.spyboy.iosruntime cat files/startup-trail.txt > out/startup-trail.txt 2>&1; echo "trail_exit=$?" >> out/startup-trail.txt; cat out/startup-trail.txt
+            adb shell run-as dev.spyboy.iosruntime cat files/startup-trail.txt > out/startup-trail-swiftui.txt 2>&1; echo "trail_exit=$?" >> out/startup-trail-swiftui.txt; cat out/startup-trail-swiftui.txt
             adb shell run-as dev.spyboy.iosruntime cat files/Crashes/signal-record.txt > out/signal-record.txt 2>&1; echo "signal_exit=$?" >> out/signal-record.txt; cat out/signal-record.txt
             adb shell run-as dev.spyboy.iosruntime cat files/Crashes/previous.txt > out/crash-previous.txt 2>&1; echo "prev_exit=$?" >> out/crash-previous.txt; cat out/crash-previous.txt
-            adb shell run-as dev.spyboy.iosruntime sh -c 'for f in files/Crashes/crash-*.txt; do echo "== $f"; cat "$f"; done' > out/crash-records.txt 2>&1; cat out/crash-records.txt
+            adb shell run-as dev.spyboy.iosruntime ls files/Crashes/ > out/crashes-ls.txt 2>&1; cat out/crashes-ls.txt
+            python3 scripts/calc_try.py > out/calc-stdout.txt 2>&1; echo "calc_exit=$?" >> out/calc-stdout.txt; cat out/calc-stdout.txt; true
             adb shell pidof dev.spyboy.iosruntime >> out/pid.txt 2>&1; echo "pid2_exit=$?" >> out/pid.txt
             adb logcat -d > out/logcat.txt 2>&1
             grep -iE 'FATAL EXCEPTION|AndroidRuntime|signal [0-9]+ \(SIG|Fatal signal|tombstone|ANR in|dev.spyboy.iosruntime.*(crash|died)' out/logcat.txt > out/crashes.txt 2>&1; echo "crash_grep_exit=$?" >> out/crashes.txt
