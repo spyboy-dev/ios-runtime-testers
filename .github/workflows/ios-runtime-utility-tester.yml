@@ -15,7 +15,7 @@ jobs:
       - name: Download APK and utility fixtures
         run: |
           mkdir -p out
-          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.160.0/ios-runtime-v0.160.0-debug.apk
+          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.162.0/ios-runtime-v0.162.0-debug.apk
           curl -sL -o guest-uikit-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           curl -sL -o sample-calculator-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-calculator-app.ipa
           curl -sL -o sample-converter-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-converter-app.ipa
@@ -64,5 +64,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-runtime-v160-utility-evidence
+          name: ios-runtime-v162-utility-evidence
           path: out/
