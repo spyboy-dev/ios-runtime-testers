@@ -65,10 +65,10 @@ GUEST_TAPS = {
     "todo": [("Add task", 540, 1664)],
 }
 APPS = [
-    ("uikit", "guest-uikit-app.ipa", "GuestUIKitApp",
-     ["Count: 0"], "Tap count: 1"),
     ("calculator", "sample-calculator-app.ipa", "CalculatorApp",
      ["Calculator"], "15"),
+    ("uikit", "guest-uikit-app.ipa", "GuestUIKitApp",
+     ["Count: 0"], "Tap count: 1"),
     ("converter", "sample-converter-app.ipa", "ConverterApp",
      ["Converter", "10.0 km"], "6.2 mi"),
     ("todo", "sample-todo-app.ipa", "TodoApp",
