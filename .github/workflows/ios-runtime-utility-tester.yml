@@ -15,7 +15,7 @@ jobs:
       - name: Download APK and utility fixtures
         run: |
           mkdir -p out
-          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.168.0/ios-runtime-v0.168.0-debug.apk
+          curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.170.0/ios-runtime-v0.170.0-debug.apk
           curl -sL -o guest-uikit-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           curl -sL -o sample-calculator-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-calculator-app.ipa
           curl -sL -o sample-converter-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-converter-app.ipa
