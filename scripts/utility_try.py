@@ -59,11 +59,14 @@ def md5of(path):
 # Guest canvas 390x844 logical points scaled to 1080x2400 screen.
 # Button centers from fixture source frames (tools/guest-dylib/fixture-samples).
 GUEST_TAPS = {
+    "uikit": [("Increment", 540, 764)],
     "calculator": [("7", 166, 711), ("+", 955, 711), ("8", 429, 711), ("=", 955, 939)],
     "converter": [("Convert", 540, 754)],
     "todo": [("Add task", 540, 1664)],
 }
 APPS = [
+    ("uikit", "guest-uikit-app.ipa", "GuestUIKitApp",
+     ["Count: 0"], "Tap count: 1"),
     ("calculator", "sample-calculator-app.ipa", "CalculatorApp",
      ["Calculator"], "15"),
     ("converter", "sample-converter-app.ipa", "ConverterApp",
@@ -79,6 +82,19 @@ def go_home(tag):
     say(tag, "home texts:", texts(xml)[:40])
     if tap_match(xml, ["Got it"], f"{tag}-got-it-home"):
         time.sleep(3); xml = dump(f"out/u-{tag}-home-ui.xml")
+    # Poll until the real home is up (dock Install + empty-state
+    # or an installed tile): preparation may still be running
+    # on a slow first launch.
+    for attempt in range(18):
+        ts = texts(xml)
+        if "Install" in ts and ("No apps yet" in ts or any(
+                t in ts for _, _, t, _, _ in APPS)):
+            break
+        say(tag, "home not settled attempt", attempt, ts[:20])
+        time.sleep(5); xml = dump(f"out/u-{tag}-home-ui.xml")
+        if tap_match(xml, ["Got it"], f"{tag}-got-it-poll"):
+            time.sleep(2); xml = dump(f"out/u-{tag}-home-ui.xml")
+    say(tag, "home settled texts:", texts(xml)[:40])
     if tap_match(xml, ["Done"], f"{tag}-done-home"):
         time.sleep(3); xml = dump(f"out/u-{tag}-home-ui.xml")
     return xml
@@ -87,6 +103,15 @@ for app, fname, tile, start_texts, expect in APPS:
     say("=== APP", app, fname, "tile", tile, "expect", expect, "===")
     xml = go_home(app)
     shot(f"out/u-{app}-01-home.png")
+    if app == "uikit":
+        # Capture runtime status line (init/proof outcome) once.
+        if tap_match(xml, ["Settings"], "uikit-settings-open"):
+            time.sleep(3); xml = dump("out/u-uikit-00-settings-ui.xml")
+            say("settings texts:", texts(xml)[:80])
+            shot("out/u-uikit-00-settings.png")
+            tap_match(xml, ["Done"], "uikit-settings-done")
+            time.sleep(3); xml = dump("out/u-uikit-00b-ui.xml")
+            say("after-settings texts:", texts(xml)[:40])
     if not tap_match(xml, ["Install"], f"{app}-dock-install"):
         say("VERDICT", app, "FAIL install-button-not-found")
         continue
@@ -100,6 +125,11 @@ for app, fname, tile, start_texts, expect in APPS:
             tap_match(xml, [base], f"{app}-fixture2")
     time.sleep(12); shot(f"out/u-{app}-03-after-import.png"); xml = dump(f"out/u-{app}-03-ui.xml")
     say(app, "after-import texts:", texts(xml)[:60])
+    if "IPA load failed" in texts(xml):
+        say(app, "IMPORT DIALOG:", texts(xml))
+        tap_match(xml, ["OK"], f"{app}-dialog-ok", exact=True)
+        time.sleep(2); xml = dump(f"out/u-{app}-03b-ui.xml")
+        say(app, "after-dialog texts:", texts(xml)[:40])
     if not tap_match(xml, [tile], f"{app}-tile", exact=True):
         # tile label may be the display name without App suffix; retry loose
         if not tap_match(xml, [tile.replace("App", "")], f"{app}-tile-loose"):

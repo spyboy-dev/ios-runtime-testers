@@ -16,10 +16,11 @@ jobs:
         run: |
           mkdir -p out
           curl -sL -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.157.0/ios-runtime-v0.157.0-debug.apk
+          curl -sL -o guest-uikit-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           curl -sL -o sample-calculator-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-calculator-app.ipa
           curl -sL -o sample-converter-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-converter-app.ipa
           curl -sL -o sample-todo-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-todo-app.ipa
-          ls -l app.apk sample-calculator-app.ipa sample-converter-app.ipa sample-todo-app.ipa | tee out/download.txt
+          ls -l app.apk guest-uikit-app.ipa sample-calculator-app.ipa sample-converter-app.ipa sample-todo-app.ipa | tee out/download.txt
           stat -c %s app.apk | tee out/apk-size.txt
           md5sum app.apk | tee out/apk-md5.txt
       - name: Run emulator test
@@ -39,6 +40,7 @@ jobs:
             adb install -r app.apk > out/install.txt 2>&1; echo "install_exit=$?" >> out/install.txt
             cat out/install.txt
             adb shell mkdir -p /sdcard/Download
+            adb push guest-uikit-app.ipa /sdcard/Download/guest-uikit-app.ipa >> out/install.txt 2>&1 || echo uikit_push_failed >> out/install.txt
             adb push sample-calculator-app.ipa /sdcard/Download/sample-calculator-app.ipa >> out/install.txt 2>&1 || echo calc_push_failed >> out/install.txt
             adb push sample-converter-app.ipa /sdcard/Download/sample-converter-app.ipa >> out/install.txt 2>&1 || echo conv_push_failed >> out/install.txt
             adb push sample-todo-app.ipa /sdcard/Download/sample-todo-app.ipa >> out/install.txt 2>&1 || echo todo_push_failed >> out/install.txt
