@@ -115,6 +115,9 @@ try:
         time.sleep(3); shot("out/16b-swiftui-before-tap.png")
         if tap_match(xml, ["Increment"], "swiftui-increment"):
             time.sleep(3)
+        elif sh("adb shell pidof dev.spyboy.iosruntime").stdout.strip():
+            print("swiftui increment fallback tap 540 1290", flush=True)
+            sh("adb shell input tap 540 1290"); time.sleep(3)
         shot("out/17-swiftui-tap.png"); xml = dump("out/17-ui.xml")
         print("swiftui tap texts:", texts(xml)[:60], flush=True)
         for f in ["out/16b-swiftui-before-tap.png", "out/17-swiftui-tap.png"]:
