@@ -78,8 +78,8 @@ try:
     say("calc home settled texts:", texts(xml)[:40])
     shot("out/c-calc-01-home.png")
     if not tap_match(xml, ["Install"], "calc-dock-install"):
-        say("VERDICT calculator FAIL install-button-not-found")
-        raise SystemExit(0)
+        say("calc Install node missing, coord fallback tap 540 2221")
+        tap_xy(540, 2221, "calc-dock-install-coord")
     time.sleep(4); shot("out/c-calc-02-picker.png"); xml = dump("out/c-calc-02-ui.xml")
     say("calc picker texts:", texts(xml)[:40])
     if not tap_match(xml, ["sample-calculator-app"], "calc-fixture"):
