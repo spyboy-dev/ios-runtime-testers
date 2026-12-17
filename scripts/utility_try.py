@@ -65,10 +65,10 @@ GUEST_TAPS = {
     "todo": [("Add task", 540, 1664)],
 }
 APPS = [
-    ("uikit", "guest-uikit-app.ipa", "GuestUIKitApp",
-     ["Count: 0"], "Tap count: 1"),
     ("calculator", "sample-calculator-app.ipa", "CalculatorApp",
      ["Calculator"], "15"),
+    ("uikit", "guest-uikit-app.ipa", "GuestUIKitApp",
+     ["Count: 0"], "Tap count: 1"),
     ("converter", "sample-converter-app.ipa", "ConverterApp",
      ["Converter", "10.0 km"], "6.2 mi"),
     ("todo", "sample-todo-app.ipa", "TodoApp",
@@ -158,17 +158,19 @@ for app, fname, tile, start_texts, expect in APPS:
     diff = md5of(before) != md5of(after)
     say(app, "md5 before", md5of(before), "after", md5of(after), "differ", diff)
     say(app, "expect seen:", got, "start seen:", start_seen)
-    if got and diff:
+    tap_pass = bool(got and diff)
+    if tap_pass:
         say("VERDICT", app, "PASS expect=" + expect)
     else:
         say("VERDICT", app, f"FAIL expect-seen={got} shots-differ={diff}")
-        # Placeholder fallback? Capture the exact failure reason
-        # from Settings status (runtimeStatus carries load_failure).
+    if (not tap_pass) or app == "calculator":
+        # Capture Settings status (Running vs Placeholder / load_failure).
+        # Calculator gate requires Settings=Running even on tap PASS.
         sh("adb shell input keyevent 4"); time.sleep(3)
         xml = dump(f"out/u-{app}-08-home-ui.xml")
-        if tap_match(xml, ["Settings"], f"{app}-settings-after-fail"):
+        if tap_match(xml, ["Settings"], f"{app}-settings-status"):
             time.sleep(3); xml = dump(f"out/u-{app}-08-settings-ui.xml")
-            say(app, "settings-after-fail texts:", texts(xml)[:80])
+            say(app, "settings-status texts:", texts(xml)[:80])
             shot(f"out/u-{app}-08-settings.png")
             tap_match(xml, ["Done"], f"{app}-settings-done")
             time.sleep(3)
