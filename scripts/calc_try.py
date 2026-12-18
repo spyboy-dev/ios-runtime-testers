@@ -93,14 +93,22 @@ try:
     if not tap_match(xml, ["Install"], "calc-dock-install"):
         say("calc Install node missing, coord fallback tap 540 2221")
         tap_xy(540, 2221, "calc-dock-install-coord")
-    time.sleep(4); shot("out/c-calc-02-picker.png"); xml = dump("out/c-calc-02-ui.xml")
+    for _try in range(8):
+        time.sleep(4); xml = dump("out/c-calc-02-ui.xml")
+        if texts(xml): break
+        say("calc picker dump empty retry", _try)
+    shot("out/c-calc-02-picker.png")
     say("calc picker texts:", texts(xml)[:40])
     if not tap_match(xml, ["sample-calculator-app"], "calc-fixture"):
         if tap_match(xml, ["Downloads", "Download"], "calc-downloads"):
             time.sleep(3); shot("out/c-calc-02b-downloads.png"); xml = dump("out/c-calc-02b-ui.xml")
             say("calc downloads texts:", texts(xml)[:40])
             tap_match(xml, ["sample-calculator-app"], "calc-fixture2")
-    time.sleep(12); shot("out/c-calc-03-after-import.png"); xml = dump("out/c-calc-03-ui.xml")
+    for _try in range(18):
+        time.sleep(5); xml = dump("out/c-calc-03-ui.xml")
+        if any("Calculator" in t for t in texts(xml)): break
+        say("calc tile wait", _try, texts(xml)[:20])
+    shot("out/c-calc-03-after-import.png")
     say("calc after-import texts:", texts(xml)[:60])
     if "IPA load failed" in texts(xml):
         say("calc IMPORT DIALOG:", texts(xml))

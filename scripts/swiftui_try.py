@@ -105,7 +105,11 @@ try:
             if tap_match(xml, ["Downloads", "Download"], "swiftui-downloads2"):
                 time.sleep(3); shot("out/14-swiftui-downloads.png"); xml = dump("out/14-ui.xml")
                 tap_match(xml, ["SwiftUIFixture"], "swiftui-fixture3")
-    time.sleep(12); shot("out/15-swiftui-after-import.png"); xml = dump("out/15-ui.xml")
+    for _try in range(18):
+        time.sleep(5); xml = dump("out/15-ui.xml")
+        if any("SwiftUIFixture" in t for t in texts(xml)): break
+        print("swiftui tile wait", _try, texts(xml)[:20], flush=True)
+    shot("out/15-swiftui-after-import.png")
     print("swiftui after-import texts:", texts(xml)[:60], flush=True)
     # tap SwiftUIFixture tile if present
     if tap_match(xml, ["SwiftUIFixture"], "swiftui-tile"):
