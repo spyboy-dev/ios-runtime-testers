@@ -103,7 +103,13 @@ try:
         if tap_match(xml, ["Downloads", "Download"], "calc-downloads"):
             time.sleep(3); shot("out/c-calc-02b-downloads.png"); xml = dump("out/c-calc-02b-ui.xml")
             say("calc downloads texts:", texts(xml)[:40])
-            tap_match(xml, ["sample-calculator-app"], "calc-fixture2")
+            if not tap_match(xml, ["sample-calculator-app"], "calc-fixture2"):
+                tap_xy(430, 1210, "calc-fixture-coord")
+        else:
+            # Picker dump empty (v170 run): Recent rows are ui.xml,
+            # guest-uikit-app.ipa, SwiftUIFixture.ipa, then
+            # sample-calculator-app.ipa as the 4th row.
+            tap_xy(430, 1210, "calc-fixture-coord")
     for _try in range(18):
         time.sleep(5); xml = dump("out/c-calc-03-ui.xml")
         if any("Calculator" in t for t in texts(xml)): break
@@ -116,8 +122,12 @@ try:
         time.sleep(2); xml = dump("out/c-calc-03b-ui.xml")
     if not tap_match(xml, ["CalculatorApp"], "calc-tile", exact=True):
         if not tap_match(xml, ["Calculator"], "calc-tile-loose"):
-            say("VERDICT calculator FAIL tile-not-found")
-            raise SystemExit(0)
+            if texts(xml):
+                say("VERDICT calculator FAIL tile-not-found")
+                raise SystemExit(0)
+            # Dump empty: Settings, SwiftUIFixture, UIKit fixture,
+            # then Calculator as the 4th tile in the top row.
+            tap_xy(919, 321, "calc-tile-coord")
     time.sleep(10); shot("out/c-calc-04-launch.png"); xml = dump("out/c-calc-04-ui.xml")
     say("calc launch texts:", texts(xml)[:60])
     if tap_match(xml, ["Got it"], "calc-got-it-app"):
