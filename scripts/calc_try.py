@@ -23,7 +23,7 @@ def nodes(xml):
         def attr(k):
             mm = re.search(k + r'="([^"]*)"', tag)
             return mm.group(1) if mm else ""
-        b = re.search(r'bounds="\[(\\d+),(\\d+)\\]\[(\\d+),(\\d+)\]"', tag)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
             out.append((attr("text"), attr("content-desc"), attr("resource-id"),
                         tuple(int(b.group(i)) for i in range(1, 5))))
@@ -104,12 +104,12 @@ try:
             time.sleep(3); shot("out/c-calc-02b-downloads.png"); xml = dump("out/c-calc-02b-ui.xml")
             say("calc downloads texts:", texts(xml)[:40])
             if not tap_match(xml, ["sample-calculator-app"], "calc-fixture2"):
-                tap_xy(430, 1210, "calc-fixture-coord")
+                tap_xy(430, 798, "calc-fixture-coord")
         else:
-            # Picker dump empty (v170 run): Recent rows are ui.xml,
-            # guest-uikit-app.ipa, SwiftUIFixture.ipa, then
-            # sample-calculator-app.ipa as the 4th row.
-            tap_xy(430, 1210, "calc-fixture-coord")
+            # Picker dump empty: v171 Recent order was
+            # sample-calculator-app.ipa first IPA row (y 769-826),
+            # then guest-uikit-app.ipa, SwiftUIFixture.ipa.
+            tap_xy(430, 798, "calc-fixture-coord")
     for _try in range(18):
         time.sleep(5); xml = dump("out/c-calc-03-ui.xml")
         if any("Calculator" in t for t in texts(xml)): break
