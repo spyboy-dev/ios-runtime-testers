@@ -124,7 +124,14 @@ try:
             sh("adb shell input tap 540 1296.923077"); time.sleep(3)
         shot("out/17-swiftui-tap.png"); xml = dump("out/17-ui.xml")
         print("swiftui tap texts:", texts(xml)[:60], flush=True)
-        for f in ["out/16b-swiftui-before-tap.png", "out/17-swiftui-tap.png"]:
+        for n in (2, 3):
+            if not sh("adb shell pidof dev.spyboy.iosruntime").stdout.strip():
+                print(f"swiftui tap{n} skipped: process dead", flush=True); break
+            print(f"swiftui increment centre tap{n} 540 1296.923077 guest 195 457", flush=True)
+            sh("adb shell input tap 540 1296.923077"); time.sleep(3)
+            shot(f"out/17{chr(96+n)}-swiftui-tap{n}.png"); xml = dump(f"out/17{chr(96+n)}-ui.xml")
+            print(f"swiftui tap{n} texts:", texts(xml)[:60], flush=True)
+        for f in ["out/16b-swiftui-before-tap.png", "out/17-swiftui-tap.png", "out/17b-swiftui-tap2.png", "out/17c-swiftui-tap3.png"]:
             try: print("md5", f, hashlib.md5(open(f, "rb").read()).hexdigest(), flush=True)
             except Exception as e: print("md5 fail", f, e, flush=True)
         sh("adb shell input keyevent 4"); time.sleep(3)
