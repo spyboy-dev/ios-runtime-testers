@@ -15,10 +15,26 @@ jobs:
       - name: Download APK and fixture
         run: |
           mkdir -p out
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.268.0/ios-runtime-v0.268.0-debug.apk
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.269.0/ios-runtime-v0.269.0-debug.apk
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o swiftui-fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/SwiftUIFixture.ipa
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o sample-calculator-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-calculator-app.ipa
+          for f in fixture.ipa swiftui-fixture.ipa sample-calculator-app.ipa; do
+            for i in 1 2 3 4 5; do
+              magic=$(head -c 2 "$f"); size=$(stat -c %s "$f")
+              if [ "$magic" = "PK" ] && [ "$size" -gt 1000 ]; then break; fi
+              echo "invalid fixture $f size=$size magic=$magic retry $i"
+              case "$f" in
+                fixture.ipa) url=https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa ;;
+                swiftui-fixture.ipa) url=https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/SwiftUIFixture.ipa ;;
+                sample-calculator-app.ipa) url=https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-calculator-app.ipa ;;
+              esac
+              sleep 5; curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "$f" "$url"
+            done
+            magic=$(head -c 2 "$f"); size=$(stat -c %s "$f")
+            echo "fixture_ok $f size=$size magic=$magic" | tee -a out/fixture-check.txt
+            [ "$magic" = "PK" ] && [ "$size" -gt 1000 ] || { echo "FATAL invalid fixture $f"; exit 1; }
+          done
           ls -l app.apk fixture.ipa swiftui-fixture.ipa sample-calculator-app.ipa | tee out/download.txt
           stat -c %s app.apk | tee out/apk-size.txt
           md5sum app.apk | tee out/apk-md5.txt
