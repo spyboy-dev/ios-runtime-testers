@@ -15,7 +15,7 @@ jobs:
       - name: Download APK and fixture
         run: |
           mkdir -p out
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.276.0/ios-runtime-v0.276.0-debug.apk
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o app.apk https://github.com/spyboy-dev/ios-runtime/releases/download/v0.277.0/ios-runtime-v0.277.0-debug.apk
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/guest-uikit-app.ipa
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o swiftui-fixture.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/SwiftUIFixture.ipa
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o sample-calculator-app.ipa https://raw.githubusercontent.com/spyboy-dev/ios-runtime/main/tests/fixtures/sample-calculator-app.ipa
