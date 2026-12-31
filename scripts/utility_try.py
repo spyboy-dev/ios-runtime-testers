@@ -63,16 +63,29 @@ GUEST_TAPS = {
     "calculator": [("7", 166, 711), ("+", 955, 711), ("8", 429, 711), ("=", 955, 939)],
     "converter": [("Convert", 540, 754)],
     "todo": [("Add task", 540, 1664)],
+    "counter": [("Add one", 540, 810), ("Add one", 540, 810)],
+    "notes": [("Welcome", 540, 375), ("Save", 540, 1379)],
+    "palette": [("R slider", 886, 910)],
+    "photogrid": [("Photo 0", 180, 469)],
+    "stopwatch": [("Start", 249, 924), ("Stop", 540, 924)],
 }
 APPS = [
     ("calculator", "sample-calculator-app.ipa", "CalculatorApp",
      ["Calculator"], "15"),
-    ("uikit", "guest-uikit-app.ipa", "GuestUIKitApp",
-     ["Count: 0"], "Tap count: 1"),
     ("converter", "sample-converter-app.ipa", "ConverterApp",
      ["Converter", "10.0 km"], "6.2 mi"),
     ("todo", "sample-todo-app.ipa", "TodoApp",
      ["Todo", "Tasks: 2", "Wake up", "Ship it"], "Tasks: 3"),
+    ("counter", "sample-counter-app.ipa", "CounterApp",
+     ["Counter", "Count: 0"], "Count: 2"),
+    ("notes", "sample-notes-app.ipa", "NotesApp",
+     ["Notes", "Welcome"], "Saved:"),
+    ("palette", "sample-palette-app.ipa", "PaletteApp",
+     ["Palette", "R: 0"], "R:"),
+    ("photogrid", "sample-photogrid-app.ipa", "PhotoGridApp",
+     ["Photos"], "Photo 0"),
+    ("stopwatch", "sample-stopwatch-app.ipa", "StopwatchApp",
+     ["Stopwatch", "0.0"], "Frames:"),
 ]
 
 def go_home(tag):
