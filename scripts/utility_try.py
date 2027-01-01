@@ -50,6 +50,21 @@ def tap_match(xml, words, label, exact=False):
 def tap_xy(x, y, label):
     say("tap-coord", label, x, y)
     sh(f"adb shell input tap {x} {y}")
+def tap_match_scrolled(xml, words, label, dump_name, exact=False, swipes=5):
+    # Picker list and home grid grow past the fold as fixtures/apps
+    # accumulate (v0.291: sample-stopwatch-app.ipa sat one row below
+    # the picker fold, tile never imported). Scroll up and retry
+    # instead of giving up on the first dump.
+    if tap_match(xml, words, label, exact=exact):
+        return True, xml
+    for i in range(swipes):
+        say("swipe-up", label, i)
+        sh("adb shell input swipe 540 1800 540 700 400"); time.sleep(2)
+        xml = dump(dump_name)
+        say(label, "scroll", i, "texts:", texts(xml)[:40])
+        if tap_match(xml, words, f"{label}-scroll{i}", exact=exact):
+            return True, xml
+    return False, xml
 def md5of(path):
     try:
         return hashlib.md5(open(path, "rb").read()).hexdigest()
@@ -66,7 +81,10 @@ GUEST_TAPS = {
     "counter": [("Add one", 540, 810), ("Add one", 540, 810)],
     "notes": [("Welcome", 540, 375), ("Save", 540, 1379)],
     "palette": [("R slider", 886, 910)],
-    "photogrid": [("Photo 0", 180, 469)],
+    # First cell center on 1080x2400 (qemu frame bbox (20,402)-(239,621)
+    # on 780x1688). Old (180,469) landed in the gap above the cell:
+    # no didSelect, no detail push (v0.291 tester miss).
+    "photogrid": [("Photo 0", 178, 738)],
     "stopwatch": [("Start", 249, 924), ("Stop", 540, 924)],
 }
 APPS = [
@@ -142,11 +160,14 @@ for app, fname, tile, start_texts, expect in APPS:
     time.sleep(4); shot(f"out/u-{app}-02-picker.png"); xml = dump(f"out/u-{app}-02-ui.xml")
     say(app, "picker texts:", texts(xml)[:40])
     base = fname[:-4]  # strip .ipa
-    if not tap_match(xml, [base], f"{app}-fixture"):
+    found, xml = tap_match_scrolled(xml, [base], f"{app}-fixture",
+                                    f"out/u-{app}-02-scroll-ui.xml")
+    if not found:
         if tap_match(xml, ["Downloads", "Download"], f"{app}-downloads"):
             time.sleep(3); shot(f"out/u-{app}-02b-downloads.png"); xml = dump(f"out/u-{app}-02b-ui.xml")
             say(app, "downloads texts:", texts(xml)[:40])
-            tap_match(xml, [base], f"{app}-fixture2")
+            tap_match_scrolled(xml, [base], f"{app}-fixture2",
+                               f"out/u-{app}-02b-scroll-ui.xml")
     time.sleep(12); shot(f"out/u-{app}-03-after-import.png"); xml = dump(f"out/u-{app}-03-ui.xml")
     say(app, "after-import texts:", texts(xml)[:60])
     if "IPA load failed" in texts(xml):
@@ -154,12 +175,17 @@ for app, fname, tile, start_texts, expect in APPS:
         tap_match(xml, ["OK"], f"{app}-dialog-ok", exact=True)
         time.sleep(2); xml = dump(f"out/u-{app}-03b-ui.xml")
         say(app, "after-dialog texts:", texts(xml)[:40])
-    if not tap_match(xml, [tile], f"{app}-tile", exact=True):
+    found, xml = tap_match_scrolled(xml, [tile], f"{app}-tile",
+                                    f"out/u-{app}-03-scroll-ui.xml", exact=True)
+    if not found:
         # tile label may be the display name without App suffix; retry loose
-        if not tap_match(xml, [tile.replace("App", "")], f"{app}-tile-loose"):
-            say("VERDICT", app, "FAIL tile-not-found")
-            sh("adb shell input keyevent 4"); time.sleep(3)
-            continue
+        found, xml = tap_match_scrolled(xml, [tile.replace("App", "")],
+                                        f"{app}-tile-loose",
+                                        f"out/u-{app}-03-scroll-ui.xml", swipes=2)
+    if not found:
+        say("VERDICT", app, "FAIL tile-not-found")
+        sh("adb shell input keyevent 4"); time.sleep(3)
+        continue
     time.sleep(10); shot(f"out/u-{app}-04-launch.png"); xml = dump(f"out/u-{app}-04-ui.xml")
     say(app, "launch texts:", texts(xml)[:60])
     if tap_match(xml, ["Got it"], f"{app}-got-it-app"):
